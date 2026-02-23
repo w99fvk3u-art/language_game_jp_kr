@@ -1,0 +1,580 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>語言討伐戰：日韓篇</title>
+    <link href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@500;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: '源泉圓體', 'GenSenRounded', 'Zen Maru Gothic', '微軟正黑體', sans-serif;
+            background-color: #BEBEBE;
+            color: #ecf0f1;
+            text-align: center;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            margin: 0;
+            overflow: hidden;
+        }
+        #audio-controls {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            background-color: rgba(64, 64, 64, 0.8);
+            padding: 10px 15px;
+            border-radius: 20px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.3);
+            z-index: 100;
+        }
+        #bgm-toggle { font-size: 24px; cursor: pointer; transition: transform 0.2s; }
+        #bgm-toggle:hover { transform: scale(1.1); }
+        #volume-slider { width: 80px; cursor: pointer; }
+
+        #game-board {
+            background-color: #404040;
+            padding: 30px;
+            border-radius: 15px;
+            box-shadow: 0 10px 20px rgba(0,0,0,0.5);
+            width: 90%;
+            max-width: 500px;
+            position: relative;
+            max-height: 90vh;
+            display: flex;
+            flex-direction: column;
+        }
+        h1 { font-size: 26px; color: #f1c40f; margin-bottom: 20px; }
+        
+        .btn {
+            background-color: #3498db;
+            color: white;
+            border: none;
+            padding: 12px 20px;
+            margin: 8px auto;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 16px;
+            font-family: inherit;
+            transition: background 0.3s, transform 0.1s;
+            width: 85%;
+            display: block;
+        }
+        .btn:active { transform: scale(0.95); }
+        .btn:hover { background-color: #2980b9; }
+        .option-btn { background-color: #a64dff; width: 45%; display: inline-block; margin: 5px; }
+        .option-btn:hover { background-color: #7300e6; }
+        .menu-action-btn { background-color: #e67e22; width: 40%; display: inline-block; margin: 10px 5px; }
+        .menu-action-btn:hover { background-color: #d35400; }
+        
+        /* 狀態列與計時器 */
+        .status-bar { font-size: 16px; margin: 10px 0; font-weight: bold; background: #2c3e50; padding: 10px; border-radius: 8px;}
+        #player-hp { color: #2ecc71; }
+        #monster-hp { color: #e74c3c; }
+        
+        #timer-container {
+            width: 100%; height: 12px; background-color: #2c3e50; 
+            border-radius: 6px; margin-bottom: 10px; overflow: hidden;
+            box-shadow: inset 0 1px 3px rgba(0,0,0,0.5);
+        }
+        #timer-bar {
+            width: 100%; height: 100%; background-color: #2ecc71; 
+            transition: width 0.1s linear, background-color 0.3s;
+        }
+
+        #question-container { margin: 15px 0; }
+        #kana { font-size: 20px; color: #a29bfe; min-height: 24px; margin-bottom: -5px; }
+        #question { font-size: 45px; font-weight: bold; color: #ffffff; display: inline-block; }
+        #pitch { font-size: 16px; color: #fdcb6e; min-height: 20px; margin-top: 5px; }
+        .speaker-btn { font-size: 26px; cursor: pointer; display: inline-block; margin-left: 10px; transition: transform 0.2s; }
+        .speaker-btn:hover { transform: scale(1.2); }
+
+        #message { min-height: 24px; font-weight: bold; color: #f1c40f; margin-top: 15px;}
+
+        /* 預覽與練功房列表樣式 */
+        .list-container {
+            overflow-y: auto;
+            max-height: 350px;
+            background-color: #2c3e50;
+            border-radius: 8px;
+            padding: 10px;
+            margin-bottom: 15px;
+            text-align: left;
+        }
+        .list-item {
+            border-bottom: 1px solid #7f8c8d;
+            padding: 10px 5px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .list-item:last-child { border-bottom: none; }
+        .vocab-info { display: flex; flex-direction: column; }
+        .vocab-q { font-size: 20px; font-weight: bold; color: #fff; }
+        .vocab-kana { font-size: 14px; color: #a29bfe; }
+        .vocab-a { font-size: 16px; color: #f1c40f; margin-top: 4px;}
+        
+        /* 自訂滾動條 */
+        ::-webkit-scrollbar { width: 8px; }
+        ::-webkit-scrollbar-track { background: #34495e; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb { background: #7f8c8d; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #95a5a6; }
+    </style>
+</head>
+<body>
+
+<audio id="audio-menu" loop><source src="Majestic-12.mp3" type="audio/mpeg"></audio>
+<audio id="audio-battle" loop><source src="Fire_In_The_Sky.mp3" type="audio/mpeg"></audio>
+
+<div id="audio-controls">
+    <span id="bgm-toggle" onclick="toggleBGM()" title="開關音樂">🔇</span>
+    <input type="range" id="volume-slider" min="0" max="1" step="0.05" value="0.3" title="音量">
+</div>
+
+<div id="game-board">
+    <h1>⚔️語言討伐戰：日韓篇⚔️</h1>
+    
+    <div id="menu-screen">
+        <p style="font-size: 18px; margin-bottom: 20px;">請選擇你要挑戰的魔物：</p>
+        <button class="btn" onclick="startGame('jp')">🇯🇵 日文檢定討伐 (JLPT)</button>
+        <button class="btn" onclick="startGame('kr')">🇰🇷 韓文檢定討伐 (TOPIK)</button>
+        <div style="margin-top: 20px;">
+            <button class="btn menu-action-btn" onclick="showPreview()">📖 題庫預覽</button>
+            <button class="btn menu-action-btn" onclick="showTrainingRoom()">🏥 練功房(錯題)</button>
+        </div>
+    </div>
+
+    <div id="battle-screen" style="display: none;">
+        <div class="status-bar">
+            <span>小隊人數 💖: <span id="player-hp">10</span></span> | 
+            <span>S級魔物 😈: <span id="monster-hp">20</span></span>
+        </div>
+        
+        <div id="timer-container">
+            <div id="timer-bar"></div>
+        </div>
+        
+        <div id="question-container">
+            <div id="kana"></div>
+            <div>
+                <span id="question">單字</span>
+                <span class="speaker-btn" onclick="playCurrentVoice()" title="播放發音">🔊</span>
+            </div>
+            <div id="pitch"></div>
+        </div>
+
+        <div id="options-container"></div>
+        <p id="message"></p>
+        <button class="btn" onclick="resetGame()" style="background-color: #7f8c8d; margin-top: 15px; width: 60%;">及時逃跑 (回補給站)</button>
+    </div>
+
+    <div id="preview-screen" style="display: none;">
+        <h2 style="font-size: 20px; margin-top: 0;">📖 題庫預覽</h2>
+        <div style="margin-bottom: 10px;">
+            <button class="btn option-btn" onclick="renderPreviewList('jp')">🇯🇵 日文</button>
+            <button class="btn option-btn" onclick="renderPreviewList('kr')">🇰🇷 韓文</button>
+        </div>
+        <div id="preview-list" class="list-container"></div>
+        <button class="btn" onclick="resetGame()" style="background-color: #7f8c8d;">返回補給站</button>
+    </div>
+
+    <div id="training-screen" style="display: none;">
+        <h2 style="font-size: 20px; margin-top: 0;">🏥 練功房 (錯題複習)</h2>
+        <div style="margin-bottom: 10px;">
+            <button class="btn option-btn" onclick="renderTrainingList('jp')">🇯🇵 日文錯題</button>
+            <button class="btn option-btn" onclick="renderTrainingList('kr')">🇰🇷 韓文錯題</button>
+        </div>
+        <div id="training-list" class="list-container"></div>
+        <button class="btn" onclick="resetGame()" style="background-color: #7f8c8d;">返回補給站</button>
+    </div>
+</div>
+
+<script>
+    // 題庫大擴充
+    const vocabData = {
+        jp: [
+            { q: "食べる", kana: "たべる", pitch: "② [中高型]", a: "吃", options: ["喝", "睡覺", "吃", "跑步"] },
+            { q: "飲む", kana: "のむ", pitch: "① [頭高型]", a: "喝", options: ["吃", "喝", "看", "聽"] },
+            { q: "行く", kana: "いく", pitch: "⓪ [平板型]", a: "去", options: ["來", "去", "回", "等"] },
+            { q: "読む", kana: "よむ", pitch: "① [頭高型]", a: "讀", options: ["寫", "讀", "聽", "說"] },
+            { q: "寝る", kana: "ねる", pitch: "⓪ [平板型]", a: "睡覺", options: ["起床", "睡覺", "吃飯", "洗澡"] },
+            { q: "歩く", kana: "あるく", pitch: "② [中高型]", a: "走路", options: ["跑步", "跳躍", "走路", "游泳"] },
+            { q: "買う", kana: "かう", pitch: "⓪ [平板型]", a: "買", options: ["賣", "借", "買", "還"] },
+            { q: "聞く", kana: "きく", pitch: "⓪ [平板型]", a: "聽", options: ["說", "讀", "寫", "聽"] },
+            { q: "払う", kana: "はらう", pitch: "② [中高型]", a: "支付", options: ["收入", "支付", "借入", "借出"] },
+            { q: "選ぶ", kana: "えらぶ", pitch: "② [中高型]", a: "選擇", options: ["放棄", "選擇", "決定", "猶豫"] },
+            { q: "水", kana: "みず", pitch: "⓪ [平板型]", a: "水", options: ["火", "水", "風", "土"] },
+            { q: "本", kana: "ほん", pitch: "① [頭高型]", a: "書", options: ["筆", "書", "紙", "桌子"] },
+            { q: "車", kana: "くるま", pitch: "⓪ [平板型]", a: "車子", options: ["飛機", "船", "車子", "火車"] },
+            { q: "先生", kana: "せんせい", pitch: "③ [中高型]", a: "老師", options: ["學生", "醫生", "老闆", "老師"] },
+            { q: "友達", kana: "ともだち", pitch: "⓪ [平板型]", a: "朋友", options: ["敵人", "家人", "老師", "朋友"] },
+            // === 新增日文題庫 ===
+            { q: "走る", kana: "はしる", pitch: "② [中高型]", a: "跑", options: ["走", "跑", "跳", "坐"] },
+            { q: "遊ぶ", kana: "あそぶ", pitch: "⓪ [平板型]", a: "玩", options: ["學習", "工作", "睡覺", "玩"] },
+            { q: "休む", kana: "やすむ", pitch: "② [中高型]", a: "休息", options: ["運動", "生病", "休息", "請假"] },
+            { q: "教える", kana: "おしえる", pitch: "⓪ [平板型]", a: "教導", options: ["學習", "思考", "教導", "忘記"] },
+            { q: "分かる", kana: "わかる", pitch: "② [中高型]", a: "明白", options: ["誤會", "明白", "看見", "聽見"] },
+            { q: "楽しい", kana: "たのしい", pitch: "③ [中高型]", a: "開心的", options: ["悲傷的", "生氣的", "開心的", "無聊的"] },
+            { q: "嬉しい", kana: "うれしい", pitch: "③ [中高型]", a: "高興的", options: ["痛苦的", "寂寞的", "高興的", "恐怖的"] },
+            { q: "寂しい", kana: "さびしい", pitch: "③ [中高型]", a: "寂寞的", options: ["熱鬧的", "寂寞的", "安靜的", "吵鬧的"] },
+            { q: "美味しい", kana: "おいしい", pitch: "⓪ [平板型]", a: "好吃的", options: ["難吃的", "辣的", "甜的", "好吃的"] },
+            { q: "忙しい", kana: "いそがしい", pitch: "④ [中高型]", a: "忙碌的", options: ["空閒的", "忙碌的", "疲勞的", "輕鬆的"] }
+        ],
+        kr: [
+            { q: "먹다", kana: "[먹따]", pitch: "(動詞)", a: "吃", options: ["喝", "吃", "看", "聽"] },
+            { q: "물", kana: "[물]", pitch: "(名詞)", a: "水", options: ["咖啡", "茶", "牛奶", "水"] },
+            { q: "가다", kana: "[가다]", pitch: "(動詞)", a: "去", options: ["來", "去", "吃", "做"] },
+            { q: "공부하다", kana: "[공부하다]", pitch: "(動詞)", a: "學習", options: ["學習", "睡覺", "運動", "唱歌"] },
+            { q: "선생님", kana: "[선생님]", pitch: "(名詞)", a: "老師", options: ["朋友", "家人", "老師", "同學"] },
+            { q: "책", kana: "[책]", pitch: "(名詞)", a: "書", options: ["筆", "書", "紙", "包包"] },
+            { q: "친구", kana: "[친구]", pitch: "(名詞)", a: "朋友", options: ["朋友", "敵人", "家人", "老師"] },
+            // === 新增韓文題庫 ===
+            { q: "마시다", kana: "[마시다]", pitch: "(動詞)", a: "喝", options: ["吃", "喝", "說", "笑"] },
+            { q: "자다", kana: "[자다]", pitch: "(動詞)", a: "睡覺", options: ["起床", "洗澡", "睡覺", "走路"] },
+            { q: "보다", kana: "[보다]", pitch: "(動詞)", a: "看", options: ["聽", "看", "摸", "聞"] },
+            { q: "듣다", kana: "[듣따]", pitch: "(動詞)", a: "聽", options: ["說", "看", "寫", "聽"] },
+            { q: "크다", kana: "[크다]", pitch: "(形容詞)", a: "大的", options: ["小的", "大的", "多的", "少的"] },
+            { q: "작다", kana: "[작따]", pitch: "(形容詞)", a: "小的", options: ["大的", "長的", "短的", "小的"] },
+            { q: "예쁘다", kana: "[예쁘다]", pitch: "(形容詞)", a: "漂亮的", options: ["醜陋的", "帥氣的", "漂亮的", "可愛的"] },
+            { q: "귀엽다", kana: "[귀엽따]", pitch: "(形容詞)", a: "可愛的", options: ["可怕的", "可愛的", "聰明的", "笨的"] },
+            { q: "맛있다", kana: "[마싣따]", pitch: "(形容詞)", a: "好吃的", options: ["難吃的", "辣的", "甜的", "好吃的"] },
+            { q: "재미있다", kana: "[재미읻따]", pitch: "(形容詞)", a: "有趣的", options: ["無聊的", "有趣的", "困難的", "簡單的"] }
+        ]
+    };
+
+    let wrongVocabs = { jp: [], kr: [] };
+    let currentLang = '';
+    let currentQuestion = {};
+    let questionPool = [];
+    let playerHP = 10;
+    let monsterHP = 20;
+
+    // --- 計時器變數 ---
+    let countdownTimer;
+    let timeLeft = 100; // 100 單位 = 10秒 (每100毫秒扣1)
+    let isTimerPaused = false;
+
+    // --- 音樂與系統控制區 ---
+    let isMusicAllowed = false;
+    const audioMenu = document.getElementById('audio-menu');
+    const audioBattle = document.getElementById('audio-battle');
+    const volumeSlider = document.getElementById('volume-slider');
+    
+    audioMenu.volume = volumeSlider.value;
+    audioBattle.volume = volumeSlider.value;
+
+    function toggleBGM() {
+        isMusicAllowed = !isMusicAllowed;
+        document.getElementById('bgm-toggle').innerText = isMusicAllowed ? "🔊" : "🔇";
+        if (isMusicAllowed) {
+            updateMusicState();
+        } else {
+            audioMenu.pause();
+            audioBattle.pause();
+        }
+    }
+
+    volumeSlider.addEventListener('input', function() {
+        audioMenu.volume = this.value;
+        audioBattle.volume = this.value;
+    });
+
+    document.addEventListener('wheel', function(e) {
+        if (e.target.closest('.list-container')) return;
+        let currentVol = parseFloat(volumeSlider.value);
+        if (e.deltaY < 0) { 
+            currentVol = Math.min(1, currentVol + 0.05);
+        } else { 
+            currentVol = Math.max(0, currentVol - 0.05);
+        }
+        volumeSlider.value = currentVol;
+        audioMenu.volume = currentVol;
+        audioBattle.volume = currentVol;
+    });
+
+    // 🌟 切換分頁時：音樂與計時器自動暫停/恢復
+    document.addEventListener('visibilitychange', function() {
+        if (document.hidden) {
+            audioMenu.pause();
+            audioBattle.pause();
+            isTimerPaused = true; // 啟動時停魔法
+        } else {
+            if (isMusicAllowed) updateMusicState();
+            // 如果是在戰鬥畫面，切回來就解除時停
+            if (document.getElementById('battle-screen').style.display === 'block') {
+                isTimerPaused = false; 
+            }
+        }
+    });
+
+    function updateMusicState() {
+        if (!isMusicAllowed) return;
+        const isBattleScreen = document.getElementById('battle-screen').style.display === 'block';
+        if (isBattleScreen) {
+            audioMenu.pause();
+            audioBattle.play().catch(()=>{});
+        } else {
+            audioBattle.pause();
+            audioMenu.play().catch(()=>{});
+        }
+    }
+
+    // --- 發音控制區 ---
+    function speakText(text, langCode) {
+        if (!text) return;
+        window.speechSynthesis.cancel(); 
+        const utterance = new SpeechSynthesisUtterance(text);
+        utterance.lang = langCode === 'jp' ? 'ja-JP' : 'ko-KR';
+        utterance.rate = 0.85; 
+        window.speechSynthesis.speak(utterance);
+    }
+
+    function playCurrentVoice() {
+        speakText(currentQuestion.q, currentLang);
+    }
+
+    // --- 介面切換與渲染 ---
+    function hideAllScreens() {
+        document.getElementById('menu-screen').style.display = 'none';
+        document.getElementById('battle-screen').style.display = 'none';
+        document.getElementById('preview-screen').style.display = 'none';
+        document.getElementById('training-screen').style.display = 'none';
+    }
+
+    function resetGame() {
+        clearInterval(countdownTimer); // 離開戰鬥務必清除計時器
+        hideAllScreens();
+        document.getElementById('menu-screen').style.display = 'block';
+        document.getElementById('message').innerText = "";
+        updateMusicState();
+    }
+
+    function showPreview() {
+        hideAllScreens();
+        document.getElementById('preview-screen').style.display = 'block';
+        renderPreviewList('jp'); 
+    }
+
+    function showTrainingRoom() {
+        hideAllScreens();
+        document.getElementById('training-screen').style.display = 'block';
+        renderTrainingList('jp'); 
+    }
+
+    function createVocabListItem(vocab, lang) {
+        const item = document.createElement('div');
+        item.className = 'list-item';
+        
+        const info = document.createElement('div');
+        info.className = 'vocab-info';
+        info.innerHTML = `
+            <span class="vocab-q">${vocab.q} <span style="font-size: 14px; color: #fdcb6e;">${vocab.pitch || ''}</span></span>
+            <span class="vocab-kana">${vocab.kana || ''}</span>
+            <span class="vocab-a">Ans: ${vocab.a}</span>
+        `;
+        
+        const playBtn = document.createElement('span');
+        playBtn.className = 'speaker-btn';
+        playBtn.innerText = '🔊';
+        playBtn.onclick = () => speakText(vocab.q, lang);
+        
+        item.appendChild(info);
+        item.appendChild(playBtn);
+        return item;
+    }
+
+    function renderPreviewList(lang) {
+        const container = document.getElementById('preview-list');
+        container.innerHTML = '';
+        vocabData[lang].forEach(vocab => {
+            container.appendChild(createVocabListItem(vocab, lang));
+        });
+    }
+
+    function renderTrainingList(lang) {
+        const container = document.getElementById('training-list');
+        container.innerHTML = '';
+        if (wrongVocabs[lang].length === 0) {
+            container.innerHTML = '<p style="text-align:center; color:#2ecc71; margin-top:20px;">太棒了！目前沒有錯題喔！🎉</p>';
+            return;
+        }
+        wrongVocabs[lang].forEach(vocab => {
+            container.appendChild(createVocabListItem(vocab, lang));
+        });
+    }
+
+    // --- ⏱️ 計時器邏輯區 ---
+    function startTimer() {
+        clearInterval(countdownTimer);
+        timeLeft = 100; // 滿血 100% (10秒)
+        isTimerPaused = false;
+        updateTimerUI();
+        
+        countdownTimer = setInterval(() => {
+            if (!isTimerPaused) {
+                timeLeft -= 1; 
+                updateTimerUI();
+                
+                if (timeLeft <= 0) {
+                    clearInterval(countdownTimer);
+                    handleTimeout(); // 時間到，觸發超時懲罰
+                }
+            }
+        }, 100); // 每 0.1 秒更新一次進度條，看起來更滑順
+    }
+
+    function updateTimerUI() {
+        const bar = document.getElementById('timer-bar');
+        bar.style.width = timeLeft + '%';
+        
+        // 隨時間改變顏色增添緊張感
+        if (timeLeft > 50) {
+            bar.style.backgroundColor = '#2ecc71'; // 綠色 (安全)
+        } else if (timeLeft > 25) {
+            bar.style.backgroundColor = '#f1c40f'; // 黃色 (警告)
+        } else {
+            bar.style.backgroundColor = '#e74c3c'; // 紅色 (危險)
+        }
+    }
+
+    function handleTimeout() {
+        const msgEl = document.getElementById('message');
+        msgEl.innerText = `⏳ 時間到！正確答案是「${currentQuestion.a}」。🩸勇者小隊隊員-1🩸`;
+        msgEl.style.color = "#e2e8e9";
+        playerHP--;
+        
+        // 超時視同答錯，加入錯題本
+        const isAlreadyWrong = wrongVocabs[currentLang].some(v => v.q === currentQuestion.q);
+        if (!isAlreadyWrong) {
+            wrongVocabs[currentLang].push(currentQuestion);
+        }
+        
+        updateHP();
+        processAfterDamage(); // 處理後續勝負判定
+    }
+
+
+    // --- 遊戲戰鬥邏輯區 ---
+    function startGame(lang) {
+        currentLang = lang;
+        playerHP = 10;
+        monsterHP = 20;
+        questionPool = [...vocabData[lang]]; 
+        
+        hideAllScreens();
+        document.getElementById('battle-screen').style.display = 'block';
+        document.getElementById('message').innerText = "戰鬥開始！";
+        
+        updateMusicState(); 
+        updateHP();
+        nextQuestion();
+    }
+
+    function nextQuestion() {
+        if (playerHP <= 0) return;
+        
+        if (questionPool.length === 0) {
+            clearInterval(countdownTimer); // 停用計時器
+            document.getElementById('timer-container').style.display = 'none';
+            document.getElementById('question-container').innerHTML = '<div id="question">🎉🎉🎉</div>';
+            document.getElementById('options-container').innerHTML = '';
+            const msgEl = document.getElementById('message');
+            msgEl.innerText = "🏆 恭喜勇者完成此番討伐！所有題目已全數消滅！";
+            msgEl.style.color = "#f1c40f";
+            setTimeout(resetGame, 4000);
+            return;
+        }
+
+        document.getElementById('timer-container').style.display = 'block';
+
+        const randomIndex = Math.floor(Math.random() * questionPool.length);
+        currentQuestion = questionPool.splice(randomIndex, 1)[0];
+        
+        document.getElementById('question-container').innerHTML = `
+            <div id="kana">${currentQuestion.kana || ""}</div>
+            <div>
+                <span id="question">${currentQuestion.q}</span>
+                <span class="speaker-btn" onclick="playCurrentVoice()" title="播放發音">🔊</span>
+            </div>
+            <div id="pitch">${currentQuestion.pitch || ""}</div>
+        `;
+        
+        const optionsContainer = document.getElementById('options-container');
+        optionsContainer.innerHTML = '';
+        
+        let shuffledOptions = [...currentQuestion.options].sort(() => Math.random() - 0.5);
+        
+        shuffledOptions.forEach(opt => {
+            const btn = document.createElement('button');
+            btn.className = 'btn option-btn';
+            btn.innerText = opt;
+            btn.onclick = () => checkAnswer(opt);
+            optionsContainer.appendChild(btn);
+        });
+
+        // 題目與選項渲染完畢，開始 10 秒倒數！
+        startTimer();
+    }
+
+    function checkAnswer(selected) {
+        clearInterval(countdownTimer); // 使用者作答了，立刻停止倒數！
+
+        const msgEl = document.getElementById('message');
+        if (selected === currentQuestion.a) {
+            msgEl.innerText = "💥 答對了！魔物受到傷害 💥";
+            msgEl.style.color = "#ff0000";
+            monsterHP--;
+            
+            updateHP();
+            processAfterDamage(); // 處理後續勝負判定
+        } else {
+            msgEl.innerText = `答錯了！答案是「${currentQuestion.a}」。🩸勇者小隊隊員-1🩸`;
+            msgEl.style.color = "#e2e8e9";
+            playerHP--;
+            
+            const isAlreadyWrong = wrongVocabs[currentLang].some(v => v.q === currentQuestion.q);
+            if (!isAlreadyWrong) {
+                wrongVocabs[currentLang].push(currentQuestion);
+            }
+            
+            updateHP();
+            processAfterDamage(); // 處理後續勝負判定
+        }
+    }
+
+    // 抽離出來的血量判定共用邏輯（因為超時和答錯都會扣血）
+    function processAfterDamage() {
+        const msgEl = document.getElementById('message');
+        if (monsterHP <= 0) {
+            msgEl.innerText = "🏆 成功擊殺一隻 S 級魔物！";
+            setTimeout(() => {
+                if (questionPool.length > 0) {
+                    monsterHP = 20; 
+                    updateHP();
+                    nextQuestion();
+                } else {
+                    nextQuestion(); // 交給 nextQuestion 去觸發通關對話
+                }
+            }, 1500);
+        } else if (playerHP <= 0) {
+            msgEl.innerText = "💀 小隊全軍覆沒，請回補給站重新挑戰。";
+            setTimeout(resetGame, 2500);
+        } else {
+            setTimeout(() => {
+                msgEl.innerText = "";
+                nextQuestion();
+            }, 1200);
+        }
+    }
+
+    function updateHP() {
+        document.getElementById('player-hp').innerText = playerHP;
+        document.getElementById('monster-hp').innerText = monsterHP;
+    }
+</script>
+
+</body>
+</html>
